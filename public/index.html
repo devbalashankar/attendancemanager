@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendance Management System - College ERP</title>
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="css/styles.css">
+  <!-- Chart.js CDN for Analytics Graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- ==================== LOGIN SECTION ==================== -->
+  <div id="login-section" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="logo">ERP</div>
+        <h2>Login to Check Your Attendance</h2>
+        <p>Enter your credentials to access the portal</p>
+      </div>
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-roll">Roll Number / Username</label>
+          <input type="text" id="login-roll" required placeholder="e.g., 24021A0201 or admin" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" required placeholder="Enter password" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Login</button>
+      </form>
+      <div id="login-error" class="alert alert-danger hidden"></div>
+    </div>
+  </div>
+
+  <!-- ==================== FORCE CHANGE PASSWORD SECTION ==================== -->
+  <div id="force-password-section" class="auth-wrapper hidden">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="logo alert-logo">🔑</div>
+        <h2>Change Your Password</h2>
+        <p>Your password must be changed before accessing the portal. Minimum 8 characters.</p>
+      </div>
+      <form id="force-password-form">
+        <div class="form-group">
+          <label for="force-old-pass">Current Password</label>
+          <input type="password" id="force-old-pass" required placeholder="Current password">
+        </div>
+        <div class="form-group">
+          <label for="force-new-pass">New Password</label>
+          <input type="password" id="force-new-pass" required placeholder="Minimum 8 characters">
+        </div>
+        <div class="form-group">
+          <label for="force-confirm-pass">Confirm New Password</label>
+          <input type="password" id="force-confirm-pass" required placeholder="Verify new password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Save and Continue</button>
+      </form>
+      <div id="force-password-error" class="alert alert-danger hidden"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APPLICATION CONTAINER ==================== -->
+  <div id="app-container" class="app-layout hidden">
+    
+    <!-- SIDEBAR NAVIGATION -->
+    <aside class="app-sidebar" id="app-sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-logo">🎓</span>
+        <span class="brand-text">College ERP</span>
+      </div>
+      
+      <div class="sidebar-user">
+        <div class="user-avatar" id="sidebar-user-avatar">U</div>
+        <div class="user-details">
+          <h4 id="sidebar-user-name">Loading...</h4>
+          <span id="sidebar-user-role" class="badge">Student</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-menu">
+        <!-- Student Links -->
+        <div class="menu-group" id="menu-student">
+          <a href="#" class="nav-link active" data-tab="student-dashboard">📊 My Attendance</a>
+        </div>
+
+        <!-- CR Links -->
+        <div class="menu-group hidden" id="menu-cr">
+          <a href="#" class="nav-link" data-tab="cr-mark">✍️ Mark Attendance</a>
+          <a href="#" class="nav-link" data-tab="cr-review">✏️ Correct/Review</a>
+          <a href="#" class="nav-link" data-tab="cr-class-list">👥 Class Directory</a>
+        </div>
+
+        <!-- Admin Links -->
+        <div class="menu-group hidden" id="menu-admin">
+          <a href="#" class="nav-link" data-tab="admin-dashboard">🏢 ERP Dashboard</a>
+          <a href="#" class="nav-link" data-tab="admin-students">👥 Manage Students</a>
+          <a href="#" class="nav-link" data-tab="admin-subjects">📚 Configure Subjects</a>
+          <a href="#" class="nav-link" data-tab="admin-reports">📁 Reports & Export</a>
+          <a href="#" class="nav-link" data-tab="admin-logs">📋 Activity Logs</a>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-outline-light btn-block" id="theme-toggle">🌓 Toggle Theme</button>
+        <button class="btn btn-danger-outline btn-block" id="logout-btn">🚪 Logout</button>
+      </div>
+    </aside>
+
+    <!-- CONTENT WRAPPER -->
+    <div class="app-content-wrapper">
+      
+      <!-- TOP HEADER -->
+      <header class="app-header">
+        <button class="sidebar-mobile-toggle" id="sidebar-mobile-toggle">☰</button>
+        <div class="header-title">
+          <h2 id="header-context">Class: EEE Section (2026-27)</h2>
+        </div>
+        <div class="header-actions">
+          <span id="header-student-id" class="header-roll">Roll: Loading...</span>
+        </div>
+      </header>
+
+      <!-- MAIN SCROLLABLE CONTENT AREA -->
+      <main class="app-main-content">
+        
+        <!-- ==================== STUDENT DASHBOARD TAB ==================== -->
+        <section id="tab-student-dashboard" class="tab-panel">
+          <div class="welcome-banner card-gradient">
+            <h1 id="student-welcome-title">Welcome back, Student!</h1>
+            <p>Here is your current academic attendance summary for Semester IV-I.</p>
+          </div>
+
+          <!-- Overall stats row -->
+          <div class="dashboard-stats-grid">
+            <div class="stat-card" id="student-overall-card">
+              <div class="stat-card-header">
+                <h3>Overall Attendance</h3>
+                <span class="stat-icon">📈</span>
+              </div>
+              <div class="stat-card-value" id="student-overall-pct">0.00%</div>
+              <div class="progress-bar-container">
+                <div class="progress-bar-fill" id="student-overall-bar" style="width: 0%;"></div>
+              </div>
+              <div class="stat-card-subtext" id="student-overall-counts">0 / 0 classes present</div>
+            </div>
+
+            <div class="stat-card calculator-card">
+              <div class="stat-card-header">
+                <h3>Recovery Calculator</h3>
+                <span class="stat-icon">🧮</span>
+              </div>
+              <div class="calculator-result" id="student-recovery-text">
+                Loading calculator status...
+              </div>
+              <div class="stat-card-subtext">Required minimum: 75.00%</div>
+            </div>
+          </div>
+
+          <!-- Low Attendance Warning Banner -->
+          <div id="student-warning-banner" class="alert alert-warning hidden">
+            ⚠️ <strong>Low Attendance Alert!</strong> Your attendance is currently below the required threshold of 75%. Please attend classes regularly to avoid detention.
+          </div>
+
+          <!-- Subject Cards Grid -->
+          <h2 class="section-title">Subject-Wise Summary</h2>
+          <div class="subject-cards-grid" id="student-subjects-grid">
+            <!-- Dynamically populated subject cards -->
+          </div>
+
+          <!-- History Timeline -->
+          <h2 class="section-title">Recent Attendance Timeline (Last 50 Classes)</h2>
+          <div class="card timeline-card">
+            <div class="timeline-container" id="student-timeline">
+              <!-- Dynamically populated timeline -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== CR: MARK ATTENDANCE TAB ==================== -->
+        <section id="tab-cr-mark" class="tab-panel hidden">
+          <div class="card">
+            <div class="card-header border-bottom">
+              <h2>✍️ Enter Daily Attendance</h2>
+              <p>Record absentees. All other classmates will be marked present automatically.</p>
+            </div>
+            <div class="card-body">
+              <form id="cr-mark-form">
+                <div class="form-row">
+                  <div class="form-group flex-1">
+                    <label for="cr-mark-subject">Subject</label>
+                    <select id="cr-mark-subject" required class="form-control">
+                      <option value="">-- Select Subject --</option>
+                    </select>
+                  </div>
+                  <div class="form-group flex-1">
+                    <label for="cr-mark-date">Date</label>
+                    <input type="date" id="cr-mark-date" required class="form-control">
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="cr-mark-absentees">Absent Roll Numbers (Paste one per line, or separate with commas)</label>
+                  <textarea id="cr-mark-absentees" rows="6" class="form-control font-monospace" placeholder="e.g.&#10;24021A0205&#10;24021A0211&#10;24021A0227"></textarea>
+                  <p class="form-help-text">Type or paste only the roll numbers of the students who are absent. System automatically handles continuous & non-continuous roster mappings.</p>
+                </div>
+
+                <div class="attendance-summary-preview" id="cr-mark-preview-box">
+                  <span id="cr-mark-preview-text">Selected subject roster size: 0. Select parameters to review.</span>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">Submit Attendance Session</button>
+                  <button type="button" class="btn btn-secondary" id="cr-mark-clear-btn">Clear Form</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== CR: REVIEW / EDIT CORRECTIONS TAB ==================== -->
+        <section id="tab-cr-review" class="tab-panel hidden">
+          <div class="card">
+            <div class="card-header border-bottom">
+              <h2>✏️ Review and Correct Attendance</h2>
+              <p>Correct errors in previously submitted daily attendance sessions.</p>
+            </div>
+            <div class="card-body">
+              <div class="filter-controls-row">
+                <div class="form-group flex-1">
+                  <label for="cr-review-subject">Subject</label>
+                  <select id="cr-review-subject" class="form-control">
+                    <option value="">-- Select Subject --</option>
+                  </select>
+                </div>
+                <div class="form-group flex-1">
+                  <label for="cr-review-date">Date</label>
+                  <input type="date" id="cr-review-date" class="form-control">
+                </div>
+                <div class="form-group align-self-end">
+                  <button class="btn btn-primary" id="cr-review-fetch-btn">Fetch Attendance Sheet</button>
+                </div>
+              </div>
+
+              <!-- Roster table display for edit -->
+              <div id="cr-review-table-wrapper" class="hidden">
+                <div class="table-header-info">
+                  <h3 id="cr-review-details-title">Subject Details</h3>
+                  <span class="session-id-tag" id="cr-review-session-id">Session ID: N/A</span>
+                </div>
+                
+                <!-- Roll Search inside edit table -->
+                <div class="form-group select-search-group">
+                  <input type="text" id="cr-review-student-search" class="form-control" placeholder="🔍 Search student name or roll number...">
+                </div>
+
+                <div class="table-responsive">
+                  <table class="table striped-table">
+                    <thead>
+                      <tr>
+                        <th>Roll Number</th>
+                        <th>Student Name</th>
+                        <th>Attendance Status</th>
+                        <th>Action Quick Toggle</th>
+                      </tr>
+                    </thead>
+                    <tbody id="cr-review-table-body">
+                      <!-- Populated via script -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== CR / ADMIN: CLASS LIST VIEW TAB ==================== -->
+        <section id="tab-cr-class-list" class="tab-panel hidden">
+          <div class="card">
+            <div class="card-header border-bottom flex-space-between">
+              <div>
+                <h2>👥 Student Attendance Directory</h2>
+                <p>View current roster and cumulative class stats.</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <!-- Search bar -->
+              <div class="filter-row">
+                <input type="text" id="class-list-search" class="form-control" placeholder="🔍 Search by name or roll number...">
+              </div>
+
+              <div class="table-responsive">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>Roll Number</th>
+                      <th>Student Name</th>
+                      <th>Class Role</th>
+                      <th>Status (>=75%)</th>
+                      <th>Cumulative Attendance</th>
+                    </tr>
+                  </thead>
+                  <tbody id="class-list-table-body">
+                    <!-- Populated via script -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== ADMIN: ERP DASHBOARD TAB ==================== -->
+        <section id="tab-admin-dashboard" class="tab-panel hidden">
+          <div class="welcome-banner card-gradient">
+            <h1>🏢 ERP Administrator Command Center</h1>
+            <p>High-level metrics, enrollment charts, and low attendance notifications.</p>
+          </div>
+
+          <!-- Quick Stats row -->
+          <div class="admin-stats-grid">
+            <div class="admin-stat-card">
+              <span class="astat-label">Total Class Enrollment</span>
+              <span class="astat-value" id="admin-stat-students">0</span>
+              <span class="astat-footer">Active students</span>
+            </div>
+            <div class="admin-stat-card">
+              <span class="astat-label">Subjects Tracked</span>
+              <span class="astat-value" id="admin-stat-subjects">0</span>
+              <span class="astat-footer">Curriculum slots</span>
+            </div>
+            <div class="admin-stat-card">
+              <span class="astat-label">Class Average Attendance</span>
+              <span class="astat-value" id="admin-stat-avg">0%</span>
+              <span class="astat-footer">Cumulative overall</span>
+            </div>
+            <div class="admin-stat-card border-danger-left">
+              <span class="astat-label">Critical Warning (&lt;65%)</span>
+              <span class="astat-value color-danger" id="admin-stat-below65">0</span>
+              <span class="astat-footer">Students detained level</span>
+            </div>
+          </div>
+
+          <!-- Charts and Analytics Row -->
+          <div class="analytics-row">
+            <div class="chart-container-card card">
+              <h3>📈 Class Attendance Trend</h3>
+              <div class="chart-wrapper">
+                <canvas id="admin-trend-chart"></canvas>
+              </div>
+            </div>
+            <div class="chart-container-card card">
+              <h3>📊 Subject Performance Averages</h3>
+              <div class="chart-wrapper">
+                <canvas id="admin-subjects-chart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Attendance boundaries stats -->
+          <div class="admin-boundaries-summary card">
+            <h3>Boundary Alerts Overview</h3>
+            <div class="boundaries-grid">
+              <div class="bound-item bound-green">
+                <span class="bound-title">Secure Roster (>=75%)</span>
+                <span class="bound-value" id="admin-bound-ok">0</span>
+              </div>
+              <div class="bound-item bound-yellow">
+                <span class="bound-title">Warning Level (65% - 74.99%)</span>
+                <span class="bound-value" id="admin-bound-warning">0</span>
+              </div>
+              <div class="bound-item bound-red">
+                <span class="bound-title">Detained Risk (&lt;65%)</span>
+                <span class="bound-value" id="admin-bound-critical">0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Low Attendance Alerts panel -->
+          <div class="card mt-4">
+            <div class="card-header border-bottom">
+              <h3>🚨 Low Attendance Alert Roster (&lt;75% Attendance)</h3>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive">
+                <table class="table striped-table">
+                  <thead>
+                    <tr>
+                      <th>Roll Number</th>
+                      <th>Student Name</th>
+                      <th>Present Count</th>
+                      <th>Total Conducted</th>
+                      <th>Current %</th>
+                      <th>Status Level</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-low-attendance-tbody">
+                    <!-- Populated dynamically -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== ADMIN: MANAGE STUDENTS TAB ==================== -->
+        <section id="tab-admin-students" class="tab-panel hidden">
+          
+          <div class="grid-layout-2-1">
+            
+            <!-- Left Side: Roster table -->
+            <div class="card">
+              <div class="card-header border-bottom flex-space-between flex-wrap">
+                <div>
+                  <h2>👥 Manage Class Roster</h2>
+                  <p>Create, update, or remove classmate records from the database.</p>
+                </div>
+                <div class="header-action-buttons">
+                  <button class="btn btn-success" id="admin-bulk-import-btn">📂 Bulk Import CSV/Excel</button>
+                </div>
+              </div>
+              
+              <div class="card-body">
+                <!-- Search -->
+                <div class="form-group select-search-group">
+                  <input type="text" id="admin-student-search" class="form-control" placeholder="🔍 Search by name or roll number...">
+                </div>
+
+                <div class="table-responsive">
+                  <table class="table striped-table">
+                    <thead>
+                      <tr>
+                        <th>Roll Number</th>
+                        <th>Name</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Overall %</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="admin-students-table-body">
+                      <!-- Populated via script -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Side: Edit / Add Single Student form -->
+            <div class="card" id="student-form-card">
+              <div class="card-header border-bottom">
+                <h3 id="student-form-title">➕ Add New Student</h3>
+              </div>
+              <div class="card-body">
+                <form id="admin-student-form">
+                  <input type="hidden" id="student-form-mode" value="add">
+                  
+                  <div class="form-group">
+                    <label for="student-roll">Roll Number</label>
+                    <input type="text" id="student-roll" required class="form-control" placeholder="e.g. 24021A0210">
+                  </div>
+                  
+                  <div class="form-group">
+                    <label for="student-name">Full Name</label>
+                    <input type="text" id="student-name" required class="form-control" placeholder="e.g. Eshwar Rao">
+                  </div>
+
+                  <div class="form-group">
+                    <label for="student-role">System Role</label>
+                    <select id="student-role" required class="form-control">
+                      <option value="Student">Student (Default)</option>
+                      <option value="CR">Class Representative (CR)</option>
+                    </select>
+                  </div>
+
+                  <!-- Elective Split Selection -->
+                  <div class="form-group" id="electives-selection-group" style="margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border);">
+                    <label style="font-weight: 600; margin-bottom: 5px;">Configure Elective Mappings</label>
+                    <p class="form-help-text" style="margin-bottom: 12px;">Since the class is split, select exactly 1 subject option for PE-1 and 1 option for OE-1.</p>
+                    
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                      <!-- PE-1 -->
+                      <div style="font-weight: 600; font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); margin-top: 5px;">Professional Elective I (PE-1)</div>
+                      <label style="display: flex; align-items: center; font-weight: normal; font-size: 0.85rem; cursor: pointer;">
+                        <input type="radio" name="student-pe-elective" value="4" checked style="margin-right: 8px; width: auto;"> PE-1 (Utilization of Electrical Energy)
+                      </label>
+                      <label style="display: flex; align-items: center; font-weight: normal; font-size: 0.85rem; cursor: pointer;">
+                        <input type="radio" name="student-pe-elective" value="5" style="margin-right: 8px; width: auto;"> PE-1 (Communication Systems)
+                      </label>
+
+                      <!-- OE-1 -->
+                      <div style="font-weight: 600; font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); margin-top: 10px;">Open Elective I (OE-1)</div>
+                      <label style="display: flex; align-items: center; font-weight: normal; font-size: 0.85rem; cursor: pointer;">
+                        <input type="radio" name="student-oe-elective" value="6" checked style="margin-right: 8px; width: auto;"> OE-1 (Option A)
+                      </label>
+                      <label style="display: flex; align-items: center; font-weight: normal; font-size: 0.85rem; cursor: pointer;">
+                        <input type="radio" name="student-oe-elective" value="7" style="margin-right: 8px; width: auto;"> OE-1 (Option B)
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="form-actions mt-4">
+                    <button type="submit" class="btn btn-primary" id="student-form-submit-btn">Save Student</button>
+                    <button type="button" class="btn btn-secondary hidden" id="student-form-cancel-btn">Cancel</button>
+                  </div>
+                </form>
+                
+                <div id="student-form-alert" class="alert mt-3 hidden"></div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ==================== ADMIN: CONFIGURE SUBJECTS TAB ==================== -->
+        <section id="tab-admin-subjects" class="tab-panel hidden">
+          <div class="card">
+            <div class="card-header border-bottom">
+              <h2>📚 Configure Class Subjects & Electives</h2>
+              <p>Configure subject names, elective options, and display sequence for the dashboards.</p>
+            </div>
+            <div class="card-body">
+              <p class="text-muted mb-4">Note: Changing the subject labels updates the names shown on all student and CR dashboards instantly. The display order determines their ranking position in reports and cards.</p>
+              
+              <div class="table-responsive">
+                <table class="table striped-table">
+                  <thead>
+                    <tr>
+                      <th>Display Order</th>
+                      <th>Code</th>
+                      <th>Subject Name (Editable)</th>
+                      <th>Subject Classification</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-subjects-table-body">
+                    <!-- Populated dynamically via JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== ADMIN: REPORTS & EXPORT TAB ==================== -->
+        <section id="tab-admin-reports" class="tab-panel hidden">
+          <div class="card mb-4">
+            <div class="card-header border-bottom flex-space-between flex-wrap">
+              <div>
+                <h2>📁 Attendance Reports and Sheet Matrix</h2>
+                <p>Generate, review, or download complete spreadsheets of cumulative student performance.</p>
+              </div>
+              <div>
+                <a href="/api/reports/export" id="admin-download-csv-btn" class="btn btn-primary">📥 Download Excel/CSV Sheet</a>
+              </div>
+            </div>
+            
+            <div class="card-body">
+              <div class="table-responsive">
+                <table class="table matrix-table" id="admin-matrix-table">
+                  <!-- Populated via script: Dynamic subject columns + student rows -->
+                  <thead>
+                    <tr id="admin-matrix-header-row">
+                      <th>Roll Number</th>
+                      <th>Name</th>
+                      <!-- Subject Headers populate here -->
+                      <th>Overall %</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-matrix-tbody">
+                    <!-- Matrix rows populate here -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== ADMIN: ACTIVITY LOGS TAB ==================== -->
+        <section id="tab-admin-logs" class="tab-panel hidden">
+          <div class="card">
+            <div class="card-header border-bottom">
+              <h2>📋 System Activity and Change Logs</h2>
+              <p>Audit trail of all administrative settings, password resets, logins, and attendance corrections.</p>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive">
+                <table class="table striped-table font-size-sm">
+                  <thead>
+                    <tr>
+                      <th>Timestamp</th>
+                      <th>User</th>
+                      <th>Role</th>
+                      <th>Action Taken</th>
+                      <th>Change Details (JSON Payload)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-logs-tbody">
+                    <!-- Populated via script -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== BULK IMPORT DIALOG MODAL ==================== -->
+  <div id="bulk-import-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header border-bottom">
+        <h3>📂 Bulk Import Student Roster</h3>
+        <button class="modal-close" id="bulk-import-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-3">Paste your class roster here or upload a comma-separated text representation. The format should match the template below:</p>
+        
+        <div class="bulk-template-box font-monospace mb-3">
+          Roll Number,Student Name<br>
+          24021A0201,Student 1<br>
+          24021A0202,Student 2<br>
+          24021A0225,Student 25
+        </div>
+
+        <div class="form-group">
+          <label for="bulk-csv-input">Paste CSV Roster Data</label>
+          <textarea id="bulk-csv-input" class="form-control font-monospace" rows="10" placeholder="Roll Number,Student Name&#10;24021A0201,Aniket Sharma&#10;24021A0202,Bhavana Reddy"></textarea>
+        </div>
+
+        <!-- Download template button -->
+        <div class="modal-actions-bar mt-4">
+          <button class="btn btn-outline-primary" id="btn-download-template">📥 Download Sample CSV Template</button>
+        </div>
+      </div>
+      <div class="modal-footer border-top">
+        <button class="btn btn-secondary" id="bulk-import-cancel-btn">Cancel</button>
+        <button class="btn btn-success" id="bulk-import-submit-btn">Parse & Import Roster</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== EXPANDABLE SUBJECT DETAIL MODAL ==================== -->
+  <div id="subject-detail-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header border-bottom">
+        <h3 id="subject-modal-title">Subject Attendance Metrics</h3>
+        <button class="modal-close" id="subject-modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="subject-modal-pct-circle" id="subject-modal-pct">0.00%</div>
+        
+        <div class="grid-layout-2 mt-4 text-center">
+          <div class="card p-3">
+            <span class="text-muted block font-size-sm">Conducted Classes</span>
+            <strong class="font-size-lg" id="subject-modal-conducted">0</strong>
+          </div>
+          <div class="card p-3">
+            <span class="text-muted block font-size-sm">Present Count</span>
+            <strong class="font-size-lg color-success" id="subject-modal-present">0</strong>
+          </div>
+        </div>
+
+        <div class="card p-3 mt-3 text-center">
+          <span class="text-muted block font-size-sm">Absent Count</span>
+          <strong class="font-size-lg color-danger" id="subject-modal-absent">0</strong>
+        </div>
+      </div>
+      <div class="modal-footer border-top">
+        <button class="btn btn-primary btn-block" id="subject-modal-ok-btn">Close Report</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS Controllers -->
+  <script src="js/app.js"></script>
+  <script src="js/student.js"></script>
+  <script src="js/cr.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
